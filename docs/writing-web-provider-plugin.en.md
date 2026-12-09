@@ -99,7 +99,7 @@ wasm/<provider>/
 
 ## 3. Web Provider Rules
 
-- **Session & credentials**: Declare login fields via `login.forms.v1`. Reject paid API keys if incompatible. Do not bypass anti-bot/CAPTCHA checks. Set `supports_refresh: false` when no genuine refresh endpoint exists.
+- **Session & credentials**: Declare login fields via `login.forms.v1` (or interactive QR / Aliyun V2/V3 / Geetest / Alicom4 CAPTCHA via `login.interaction.v1`, `login.sms.v1`, `login.captcha.*`, `verification.claim.v1`, and `verification.account.v1`). Reject paid API keys if incompatible. Do not bypass anti-bot/CAPTCHA checks. Set `supports_refresh: false` when no genuine refresh endpoint exists.
 - **Gateway tool emulation**: Declare per-model text-tool emulation metadata and prompt budgets. When emulation is disabled or unsupported by an older gateway, explicitly reject tool calls/histories instead of silently dropping them.
 - **Safe image handling**: Use `resources.inbound-images.v1` and `resources.fetch-public.v1` so large images bypass WASM linear memory and external fetches never carry account cookies or touch private IPs.
 
@@ -127,6 +127,18 @@ Publish a GitHub Release with `*-wasm32-unknown-unknown.zip` and add the GitHub 
 ---
 
 ## 6. Protocol Change Log
+
+### After `3.6.6` — Inbound Image Channel, Universal QR & CAPTCHA Capabilities Open to All Web Providers
+
+- **What changed**: Removed the `deepseek-web`-only restriction on `resources.inbound-images.v1` so any Web provider declaring `resources.v1` + `resources.inbound-images.v1` can receive inbound chat images via host resource handles. Also opened universal QR login (`text` / `imageDataUrl` / `origins`-allowlisted HTTPS `url`), login & SMS Aliyun V2/V3 and custom-`captchaId` Alicom4 CAPTCHA (`login.captcha.aliyun.v1`, `login.captcha.alicom4.v1`, `login.sms.alicom4.v1`), account/model-request CAPTCHA token pool (`verification.account.v1`), and sandboxed custom loopback OAuth callbacks (`managed_login.custom_loopback_profiles`), alongside formally documenting `verification.claim.v1`.
+- **Effective from**: First Agent2API host release after `3.6.6`, paired with updated `agent2api-wasm-sdk`.
+- **Compatibility & migration**: 100% backward-compatible for existing Web provider plugins. Third-party Web plugins declaring newly opened capabilities require upgrading the Agent2API host (`<= 3.6.6` rejects them at manifest load time).
+
+### After `3.6.6` — Constrained Single-Label Subdomain Wildcards in `wasm.json` `origins`
+
+- **What changed**: `wasm.json` `origins` now accepts constrained single-label subdomain wildcards (`https://*.<registrable-domain>`) alongside exact HTTPS origins (default port 443 only; matches one DNS label only; rejects reserved/local TLDs, common 2-level public suffixes, and shared multi-tenant cloud/hosting domains; keeps redirects disabled; blocks loopback/private IPs on direct connections).
+- **Effective from**: First Agent2API host release after `3.6.6`.
+- **Compatibility & migration**: 100% backward-compatible for existing Web provider plugins using exact `origins`. Plugins declaring `https://*.<domain>` require upgrading the host before installation (`<= 3.6.6` rejects wildcards at load time).
 
 ### After `3.6.2-beta.2` — Unified Catalog & `schemaVersion: 2` Across All 3 Plugin Types
 

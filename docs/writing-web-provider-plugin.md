@@ -93,7 +93,7 @@ wasm/<provider>/
 }
 ```
 
-> **注意**：`origins` 必须只列出目标网站的精确 HTTPS 源；需要公网抓图时通过 `resources.fetch-public.v1` 由宿主安全代拉，绝不要向 `origins` 添加无关域名。
+> **注意**：`origins` 仅允许列出目标网站的精确 HTTPS 源或受控单级子域通配来源（`https://*.<注册域名>`）；需要公网抓图时通过 `resources.fetch-public.v1` 由宿主安全代拉，绝不要向 `origins` 添加无关域名。
 
 > **体积与资源上限**：网页提供商与主程序之间的单条消息上限为 **128 MiB**，单次调用的资源池为 **128 MiB**；`memory_mib` 范围为 8–256（主程序运行期兜底：普通调用保底 128、对话调用保底 256，并按入站消息体积放大，封顶 1 GiB）。用旧版 SDK 构建、未上报上限的插件仍按 16 MiB 运行。入站大图请交给 `resources.inbound-images.v1` 资源化入场，其余 JSON 仍计入单条消息上限。
 
@@ -104,7 +104,7 @@ wasm/<provider>/
 ### 登录与凭证处理
 
 - **明确告知凭证范围**：通过 `login.forms.v1` 声明表单字段（如 Cookie、Token 或 DevTools 导出的会话信息），敏感字段由宿主负责本地加密保存。
-- **遇到人机验证不绕过**：若上游要求验证码或滑块，提示用户在官方网页或宿主受控登录交互中完成，禁止在插件内尝试绕过反爬机制。
+- **遇到人机验证不绕过**：若上游要求验证码或滑块，可使用宿主开放的受控人机验证能力（`login.captcha.aliyun.v1`、`login.captcha.geetest.v1`、`login.captcha.alicom4.v1`、`verification.claim.v1`、`verification.account.v1`）或通用二维码登录（`login.interaction.v1` `qr`）引导用户在桌面端、网页端或手机端亲自完成，禁止在插件内尝试绕过反爬机制。
 - **不混用收费 API Key**：若上游网页接口与开放平台收费 API Key 不同，应在验证阶段拒绝误填的收费 Key 并给出清晰提示。
 - **续期诚实声明**：网页 JWT/Cookie 若无真实续期接口，将 `supports_refresh` 设为 `false`，过期后提示用户重新登录或导入，不得伪造续期成功。
 
@@ -151,6 +151,18 @@ node wasm/build.mjs deepseek-web
 ---
 
 ## 6. 协议变更记录
+
+### 2026-12（3.6.6 之后）：入站图片资源通道、通用二维码与人机验证能力向所有网页提供商开放
+
+- **变更内容**：解除 `resources.inbound-images.v1` 仅限 `deepseek-web` 的限制，所有声明 `resources.v1` + `resources.inbound-images.v1` 的网页提供商均可直接通过宿主资源句柄接收客户端上传的图片；同步向第三方网页插件开放通用二维码登录（离线 `text` / 内联 `imageDataUrl` / 白名单 HTTPS `url`）、登录与短信阿里云（V2/V3）及自定义 `captchaId` Alicom4 人机验证（`login.captcha.aliyun.v1`、`login.captcha.alicom4.v1`、`login.sms.alicom4.v1`）、账号/模型请求人机验证令牌池（`verification.account.v1`）与受控自定义本机 OAuth 回调端口（`managed_login.custom_loopback_profiles`），并在文档中补齐此前已开放的签到验证（`verification.claim.v1`）等能力。
+- **生效版本**：主程序 `3.6.6` 之后的发布版本及更新后的 `agent2api-wasm-sdk`。
+- **兼容性与迁移**：既有网页提供商插件 **100% 向后兼容**，无需修改；第三方网页插件若声明了本次新开放的能力，在旧版主程序（`<= 3.6.6`）上会被清单校验拦截，安装前需先升级主程序。
+
+### 2026-12（3.6.6 之后）：`wasm.json` `origins` 新增受控单级子域通配白名单
+
+- **变更内容**：主程序 `wasm.json` 的 `origins` 除精确 HTTPS 来源外，支持受严格约束的单级子域通配来源 `https://*.<注册域名>`（仅默认 443 端口、仅匹配单级子域、拒绝保留/内网后缀、公共二级后缀与多租户云/托管平台后缀；禁止自动重定向；纯直连时阻断本机与私网 IP）。
+- **生效版本**：主程序 `3.6.6` 之后的发布版本。
+- **兼容性与迁移**：仅声明精确 `origins` 的既有网页插件 **100% 向后兼容**；声明 `https://*.<域名>` 的新版插件在旧版主程序（`<= 3.6.6`）上会被加载校验拦截，安装前需先升级主程序。
 
 ### 2026-12（3.6.2-beta.2 之后）：社区目录与自定义源支持三类插件
 
