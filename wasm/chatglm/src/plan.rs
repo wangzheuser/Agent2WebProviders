@@ -19,7 +19,7 @@ pub fn validate(body: &Value) -> Result<()> {
     }) {
         return Err(Error::http(
             400,
-            "智谱清言的工具调用尚未迁移，请使用支持工具调用的提供商",
+            "智谱清言网页没有原生工具调用接口，请开启网关「网页工具模拟」或改用支持原生工具调用的提供商",
         ));
     }
     if let Some(messages) = body.get("messages").filter(|value| !value.is_null()) {
