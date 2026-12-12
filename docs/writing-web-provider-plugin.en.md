@@ -128,6 +128,12 @@ Publish a GitHub Release with `*-wasm32-unknown-unknown.zip` and add the GitHub 
 
 ## 6. Protocol Change Log
 
+### After `3.6.8` — Flexible Generic Web Auth Callbacks (`managed_login.custom_loopback_profiles` & `login.callback.v1`)
+
+- **What changed**: Expanded `wasm.json` `managed_login.custom_loopback_profiles` (up to 8 profiles) with `callback_method: "get" | "post_form"` (CORS-pinned POST form + preflight limited to declared `authorization_origins`), optional stateless mode (`require_state: false`, requiring ephemeral `ports: [0]`), custom `state_param`/`code_param`/`redirect_param`/`redirect_in_query`, chained multi-stage callbacks (up to 6 step transitions per flow), and dual-channel `allow_poll_completion: true`. Also added path-bound `GET /api/session/login/wasm-callback/{flow}` plus `callback_url_with_flow` and `callback_origin` injection for `login.callback.v1`, and added `publish_browser_with_options`, `CallbackInput`, and `take_callback_input` in `agent2api-wasm-sdk`.
+- **Effective from**: First Agent2API host release after `3.6.8`, paired with updated `agent2api-wasm-sdk`.
+- **Compatibility & migration**: 100% backward-compatible for existing Web provider plugins. Plugins declaring the new manifest options or using `/api/session/login/wasm-callback/{flow}` require upgrading the host (`<= 3.6.8` rejects them or lacks the route).
+
 ### After `3.6.6` — Inbound Image Channel, Universal QR & CAPTCHA Capabilities Open to All Web Providers
 
 - **What changed**: Removed the `deepseek-web`-only restriction on `resources.inbound-images.v1` so any Web provider declaring `resources.v1` + `resources.inbound-images.v1` can receive inbound chat images via host resource handles. Also opened universal QR login (`text` / `imageDataUrl` / `origins`-allowlisted HTTPS `url`), login & SMS Aliyun V2/V3 and custom-`captchaId` Alicom4 CAPTCHA (`login.captcha.aliyun.v1`, `login.captcha.alicom4.v1`, `login.sms.alicom4.v1`), account/model-request CAPTCHA token pool (`verification.account.v1`), and sandboxed custom loopback OAuth callbacks (`managed_login.custom_loopback_profiles`), alongside formally documenting `verification.claim.v1`.

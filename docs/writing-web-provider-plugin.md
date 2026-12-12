@@ -152,6 +152,12 @@ node wasm/build.mjs deepseek-web
 
 ## 6. 协议变更记录
 
+### 2026-12（3.6.8 之后）：放宽通用网页授权登录回调（多阶段回调、自定义参数/无 `state`、`POST` 表单回调、双通道轮询完成与路径绑定网关回调）
+
+- **变更内容**：主程序扩展 `wasm.json` 的 `managed_login.custom_loopback_profiles`（最多 8 组），支持 `callback_method: "get" | "post_form"`（仅限声明的 `authorization_origins` 的 CORS 锁定 POST 表单与预检）、无 `state` 模式（`require_state: false`，强制 `ports: [0]` 随机端口）、自定义 `state_param`/`code_param`/`redirect_param`/`redirect_in_query`、多阶段链式回调（单次登录最多切换 6 步）以及双通道 `allow_poll_completion: true`；`login.callback.v1` 新增路径绑定 `GET /api/session/login/wasm-callback/{flow}` 并向 `login.start` 注入 `callback_url_with_flow` 与 `callback_origin`；`agent2api-wasm-sdk` 同步新增 `publish_browser_with_options`、`CallbackInput` 与 `take_callback_input`。
+- **生效版本**：主程序 `3.6.8` 之后的发布版本及同步更新后的 `agent2api-wasm-sdk`。
+- **兼容性与迁移**：既有网页提供商插件 **100% 向后兼容**；使用新清单字段或路径绑定回调的网页插件需先将主程序升级至 `3.6.8` 之后版本。
+
 ### 2026-12（3.6.6 之后）：入站图片资源通道、通用二维码与人机验证能力向所有网页提供商开放
 
 - **变更内容**：解除 `resources.inbound-images.v1` 仅限 `deepseek-web` 的限制，所有声明 `resources.v1` + `resources.inbound-images.v1` 的网页提供商均可直接通过宿主资源句柄接收客户端上传的图片；同步向第三方网页插件开放通用二维码登录（离线 `text` / 内联 `imageDataUrl` / 白名单 HTTPS `url`）、登录与短信阿里云（V2/V3）及自定义 `captchaId` Alicom4 人机验证（`login.captcha.aliyun.v1`、`login.captcha.alicom4.v1`、`login.sms.alicom4.v1`）、账号/模型请求人机验证令牌池（`verification.account.v1`）与受控自定义本机 OAuth 回调端口（`managed_login.custom_loopback_profiles`），并在文档中补齐此前已开放的签到验证（`verification.claim.v1`）等能力。
